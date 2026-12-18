@@ -99,3 +99,5 @@ Ao fazer uma release, atualiza o campo `@version` no cabeçalho do userscript.
 ## Aviso
 
 O SoundCloud é uma marca do respetivo titular. Este projeto é uma ferramenta independente e não garante disponibilidade de funcionalidades, compatibilidade futura ou acesso a conteúdo protegido.
+
+@cozyfeka x @roninxan
