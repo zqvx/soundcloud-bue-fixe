@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SoundCloud - Follow-back, Unfollow, Histórico, Mútuos, Download e Playlists
 // @namespace    cozyfeka.roninxan.soundcloud.followback
-// @version      2.27.4
+// @version      2.27.5
 // @description  Follow-back checker (só no teu perfil), unfollow em massa, histórico persistente de quem começou/deixou de te seguir (com botão de limpar), amigos em comum (só na página de perfil, nunca no feed), download de banners de perfil (nas listas do painel E diretamente no cabeçalho de qualquer perfil), botão de download nativo na action bar da faixa, botões de download da capa e da faixa atual diretamente no mini-player, Varispeed com fader vertical arrastável, valor exato editável por teclado, atalhos de setas, e presets (Speed up, Nightcore, Slowed, Daycore), botão de baixar a capa em cada faixa e download em massa de álbuns/playlists (tanto teus como de outras pessoas) — tudo num único .zip, sem confirmar ficheiro a ficheiro
 // @author       cozyfeka, roninxan
 // @match        https://soundcloud.com/*
@@ -14,9 +14,6 @@
 // @connect      a-v2.sndcdn.com
 // @connect      cf-media.sndcdn.com
 // @connect      sndcdn.com
-// @connect      youtube.com
-// @connect      www.youtube.com
-// @connect      googlevideo.com
 // @connect      audius.co
 // @connect      *.audius.co
 // @connect      archive.org
@@ -3459,8 +3456,12 @@
   // outros serviços fazem por baixo) — e baixa o áudio, tudo no mesmo botão.
   // Usa a API interna do YouTube (Innertube), sem serviços externos.
 
-  const YT_WEB_KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
-  const YT_ANDROID_KEY = 'AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w';
+  // Fallback do YouTube desativado: as chaves fixas foram removidas do
+  // repositório. Não reatives sem configurar credenciais próprias e sem
+  // voltar a commitá-las neste ficheiro.
+  const YOUTUBE_FALLBACK_ENABLED = false;
+  const YT_WEB_KEY = '';
+  const YT_ANDROID_KEY = '';
   const YT_ANDROID_VER = '20.12.43';
   const YT_ANDROID_UA = `com.google.android.youtube/${YT_ANDROID_VER} (Linux; U; Android 11) gzip`;
   const YT_COOKIE_FALLBACK = 'CONSENT=YES+cb.20210328-17-p0.en+FX+000; SOCS=CAI';
@@ -3480,6 +3481,9 @@
   // bloqueio de permissão ou CORS, tenta fetch direto (alguns endpoints
   // respondem com CORS) — e marca o erro para diagnóstico.
   async function ytInnertube(endpoint, key, client, extraBody, headers) {
+    if (!YOUTUBE_FALLBACK_ENABLED || !key) {
+      throw new Error('Fallback do YouTube desativado: chaves fixas removidas do repositório.');
+    }
     const body = Object.assign({
       context: { client: Object.assign({
         hl: 'en', gl: 'US',
@@ -3575,12 +3579,7 @@
   // client ANDROID — devolve URLs diretos sem cifra. Tenta várias versões
   // de client (o YouTube bloqueia versões antigas de vez em quando) e usa o
   // visitorData recolhido na pesquisa quando disponível.
-  const YT_PLAYER_CLIENTS = [
-    { name: 'ANDROID', ver: '20.12.43', key: 'AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w' },
-    { name: 'ANDROID', ver: '20.11.52', key: 'AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w' },
-    { name: 'ANDROID', ver: '21.10.35', key: 'AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w' },
-    { name: 'IOS', ver: '20.10.4', key: 'AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc' },
-  ];
+  const YT_PLAYER_CLIENTS = [];
 
   async function ytGetAudioFormat(videoId, visitorData) {
     let lastErr = null;
@@ -3686,6 +3685,7 @@
 
   // Fluxo completo do YouTube: pesquisa (várias queries) → escolhe → formato → blob.
   async function fetchTrackFromYouTube(track, trackUrl) {
+    if (!YOUTUBE_FALLBACK_ENABLED) return null;
     const queries = buildSearchQueries(track, trackUrl);
     if (!queries.length) return null;
     let visitorData = null;
